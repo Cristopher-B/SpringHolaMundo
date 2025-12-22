@@ -1,8 +1,11 @@
 package com.miaplicacion.holaMundoSpring.controller;
 
 import com.miaplicacion.holaMundoSpring.model.Cliente;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,5 +86,68 @@ public class HolaController {
         System.out.println("Nombre: " + cli.getNombre());
         System.out.println("Apellido: " + cli.getApellido());
         //@RequestBody se usa para recibir un objeto JSON en el cuerpo de la petición
+    }
+    //En curl (PowerShell): curl.exe --% -X POST http://localhost:8080/api/cliente -H "Content-Type: application/json"
+
+    @GetMapping("/cliente/traer") //Consultar todos los clientes
+    @ResponseBody
+    public List<Cliente> traerClientes(){
+        return listaClientes; //Simular que se trae de la base de datos
+    }
+
+    //Simular un 201
+    @GetMapping("/pruebaResponseEntity")
+    ResponseEntity<String> traerRespuesta() {
+        return new ResponseEntity<>("Esta es una prueba de respuesta exitosa", HttpStatus.CREATED);
+    }
+
+    @GetMapping("cliente/traerResponseEntity") //Consultar todos los clientes con ResponseEntity
+    public ResponseEntity<List<Cliente>> traerClientesResponseEntity(){
+        return ResponseEntity
+                .status(HttpStatus.OK)                                                          //Codigo de estado correcto 200
+                .header("Content-Type", "application/json")             //Formato del body
+                .header("Cache-Control", "no-cache")                    //No guardar en cache, evita respuestas obsoletas
+                .header("X-App-Version", "1.0")                         //Version de la API
+                .header("x-Response-Time", LocalDateTime.now().toString())
+                .body(listaClientes);                                                           // Cuerpo con los clientes
+    }
+
+    // Consultar clientes por nombre con RequestParam
+    @GetMapping("/cliente/consultarCliente")
+    public ResponseEntity<List<Cliente>> traerClientes(@RequestParam String nombre) {
+        // Lista auxiliar para guardar solo los que coincidan con el nombre consultado
+        List<Cliente> resultado = new ArrayList<>();
+        for (Cliente c : listaClientes) {
+            if (c.getNombre().equalsIgnoreCase(nombre)) {
+                resultado.add(c);
+            }
+        }
+
+        // Si no hay resultados, retornar 404
+        if (resultado.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        // Si hay resultados, retornar 200 OK con la lista
+        return ResponseEntity.status(HttpStatus.OK).body(resultado);
+    }
+    //http://localhost:8080/api/cliente/consultarCliente?nombre=Lionel
+
+    //Crear un PostMapping ("/clienteCrearResponseEntity") crear un endpoint post para mandar a guardar un cliente, usando ResponseEntity
+    @PostMapping("/clienteCrearResponseEntity")
+    public ResponseEntity <Cliente> crearClienteResponseEntity(@RequestBody Cliente cli){
+        listaClientes.add(cli);
+        //Mostrar cliente
+        System.out.println("Cliente creado");
+        System.out.println("ID: " + cli.getId());
+        System.out.println("Nombre: " + cli.getNombre());
+        System.out.println("Apellido: " + cli.getApellido());
+        return ResponseEntity
+                .status(HttpStatus.CREATED)                                                          //Codigo de estado correcto 200
+                .header("Content-Type", "application/json")             //Formato del body
+                .header("Cache-Control", "no-cache")                    //No guardar en cache, evita respuestas obsoletas
+                .header("X-App-Version", "1.0")                         //Version de la API
+                .header("x-Response-Time", LocalDateTime.now().toString())
+                .body(cli);                                                    // Cuerpo con el cliente creado
     }
 }
